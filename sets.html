@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Random Selector | Lima FC</title>
+<meta name="description" content="Randomly split Lima FC players into balanced sets using names or a player count.">
+<meta name="theme-color" content="#123A20">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<style>
+@font-face{font-family:"Big Shoulders";src:url(assets/bs.woff2) format("woff2");font-weight:600 900;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(assets/is.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{--pitch:#123A20;--pitch-alt:#0F3119;--lime:#8DD63C;--gold:#E3AE1F;--paper:#F5F6F2;--paper-2:#E9ECE4;--ink:#000;--muted:#4A584E;--line:#CBD3C7;--link:#167A35;--display:"Big Shoulders","Arial Narrow",Impact,sans-serif;--body:"Instrument Sans","Segoe UI",Roboto,Arial,sans-serif;color-scheme:light;box-sizing:border-box}
+@media(prefers-color-scheme:dark){:root{--paper:#0B2213;--paper-2:#0F2C18;--ink:#EEF2EC;--muted:#A8B8AB;--line:#24472E;--link:#8DD63C;color-scheme:dark}}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:1.0625rem/1.6 var(--body);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:#000}
+a{color:var(--link)}
+.wrap{width:min(1180px,100% - 40px);margin-inline:auto}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.nav{position:fixed;inset:0 0 auto;z-index:50;padding-top:env(safe-area-inset-top,0px);background:rgba(0,0,0,.92);box-shadow:0 1px 0 rgba(227,174,31,.45)}
+.nav-in{height:72px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none}
+.brand img{width:48px;height:48px}
+.brand span{font:900 1.65rem/1 var(--display)}
+.links{display:flex;gap:4px;list-style:none;margin:0;padding:0}
+.links a{display:block;color:#E8EDE6;text-decoration:none;font-size:.95rem;font-weight:600;padding:8px 11px}
+.links a:hover,.links a[aria-current=page]{color:var(--lime)}
+.menu-btn{display:none;background:none;border:0;color:#fff;width:46px;height:46px;cursor:pointer;padding:10px}
+.menu-btn span{display:block;height:2px;background:currentColor;margin:6px 0}
+.hero{padding:calc(72px + env(safe-area-inset-top,0px) + 52px) 0 46px;border-bottom:3px solid var(--gold);background:repeating-linear-gradient(90deg,var(--pitch) 0 110px,var(--pitch-alt) 110px 220px);color:#fff}
+.crumbs{font-size:.92rem;color:#B9C6BC;margin-bottom:18px}
+.crumbs a{color:var(--lime);text-decoration:none;font-weight:600}
+h1,h2,h3{font-family:var(--display);line-height:.95;margin:0}
+h1{font-size:clamp(3rem,9vw,6.5rem);font-weight:900}
+.hero p{max-width:58ch;color:#DCE5DA;font-size:1.1rem;margin:18px 0 0}
+.maker{padding:56px 0 80px}
+.panel{max-width:850px;margin:auto;background:#000;color:#fff;border:2px solid var(--gold);box-shadow:0 0 0 6px #000,0 30px 60px -30px rgba(0,0,0,.7);border-radius:12px;padding:clamp(22px,5vw,36px)}
+.panel h2{font-size:clamp(2rem,5vw,3rem);margin-bottom:8px}
+.intro{color:#B9C6BC;margin:0 0 24px}
+.field{margin:20px 0}
+.field label,.field legend{display:block;font-weight:600;font-size:.95rem;margin-bottom:7px;color:#E7ECE5}
+.field input,.field textarea{width:100%;font:inherit;color:#fff;background:#0E1610;border:1px solid #34443a;border-radius:6px;padding:11px 12px}
+.field input{min-height:48px}
+.field textarea{min-height:180px;resize:vertical}
+.field small{display:block;color:#93A397;font-size:.84rem;margin-top:6px}
+.mode-choice{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mode-choice label{margin:0;cursor:pointer}
+.mode-choice input{position:absolute;opacity:0;width:1px;height:1px}
+.mode-choice span{display:block;text-align:center;padding:11px 8px;border:1px solid #34443a;border-radius:6px;background:#0E1610;font-weight:600}
+.mode-choice input:checked+span{background:var(--lime);color:#000;border-color:var(--lime)}
+.mode-choice input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;border:0;border-radius:6px;padding:11px 20px;font:800 1.25rem/1 var(--display);cursor:pointer;text-decoration:none}
+.btn-primary{background:var(--lime);color:#000;box-shadow:0 4px 0 #4E8A1A}
+.btn-secondary{color:#fff;background:transparent;box-shadow:inset 0 0 0 2px var(--gold)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.status{min-height:1.6em;color:#B9C6BC;margin:18px 0 0}
+.status.error{color:#FF9C8F}
+.results{max-width:850px;margin:42px auto 0}
+.results h2{font-size:clamp(2rem,5vw,3rem);margin-bottom:8px}
+.results-summary{color:var(--muted);margin:0 0 20px}
+.sets-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+.set-card{padding:20px;background:var(--paper-2);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:9px}
+.set-card h3{font-size:1.7rem;margin-bottom:10px}
+.set-card ul{margin:0;padding-left:1.2em}
+.set-card li{padding:3px 0;overflow-wrap:anywhere}
+.copy-row{margin-top:20px}
+footer{padding:24px 0;background:#000;color:#DCE5DA;font-size:.9rem}
+footer a{color:var(--lime)}
+@media(max-width:1020px){
+  .menu-btn{display:block}
+  .links{position:fixed;top:calc(72px + env(safe-area-inset-top,0px));left:0;right:0;bottom:0;background:#000;flex-direction:column;padding:16px 20px calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(100%);transition:transform .25s ease;overflow:auto}
+  .links.open{transform:none}
+  .links a{font:800 2rem/1.2 var(--display);padding:12px 4px;border-bottom:1px solid #1f2a22}
+  .menu-btn[aria-expanded=true] span:nth-child(1){transform:translateY(8px) rotate(45deg)}
+  .menu-btn[aria-expanded=true] span:nth-child(2){opacity:0}
+  .menu-btn[aria-expanded=true] span:nth-child(3){transform:translateY(-8px) rotate(-45deg)}
+}
+@media(max-width:560px){.hero{padding-bottom:36px}.maker{padding:38px 0 60px}.fields{grid-template-columns:1fr;gap:0}.actions .btn{width:100%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav class="nav" id="nav" aria-label="Main">
+  <div class="wrap nav-in">
+    <a class="brand" href="index.html" aria-label="Lima FC home"><img src="assets/crest-160.webp" alt="" width="48" height="48"><span>Lima FC</span></a>
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="links" aria-label="Open menu"><span></span><span></span><span></span></button>
+    <ul class="links" id="links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="club.html">The club</a></li>
+      <li><a href="news.html">News</a></li>
+      <li><a href="tournament.html">Tournament</a></li>
+      <li><a href="sets.html" aria-current="page">Random Selector</a></li>
+      <li><a href="gallery.html">Gallery</a></li>
+      <li><a href="leadership.html">Leadership</a></li>
+      <li><a href="dues.html">Pay dues</a></li>
+      <li><a href="policy.html">Lima policy</a></li>
+      <li><a href="join.html">Join Lima FC</a></li>
+    </ul>
+  </div>
+</nav>
+<header class="hero">
+  <div class="wrap">
+    <div class="crumbs"><a href="index.html">Home</a> / <span aria-current="page">Random Selector</span></div>
+    <h1>Random Selector</h1>
+    <p>Enter a player count or a list of names, choose how many sets to make, and get balanced teams in seconds.</p>
+  </div>
+</header>
+<main class="maker">
+  <div class="wrap">
+    <form class="panel" id="setForm" novalidate>
+      <h2>Set up your draw</h2>
+      <p class="intro">Everyone is shuffled and assigned once. Set sizes will differ by no more than one player.</p>
+      <fieldset class="field">
+        <legend>What are you entering?</legend>
+        <div class="mode-choice">
+          <label><input type="radio" name="source" value="count" checked><span>Number of players</span></label>
+          <label><input type="radio" name="source" value="names"><span>Player names</span></label>
+        </div>
+      </fieldset>
+      <div class="fields">
+        <div class="field" id="countField">
+          <label for="playerCount">Number of players</label>
+          <input id="playerCount" type="number" min="2" max="1000" step="1" value="16" inputmode="numeric">
+          <small>Players will be labelled Player 1, Player 2, and so on.</small>
+        </div>
+        <div class="field" id="namesField" hidden>
+          <label for="playerNames">Player names</label>
+          <textarea id="playerNames" placeholder="One name per line" disabled></textarea>
+          <small>Enter one name per line. Blank lines are ignored.</small>
+        </div>
+        <div class="field">
+          <label for="setCount">Number of sets</label>
+          <input id="setCount" type="number" min="2" max="1000" step="1" value="4" inputmode="numeric" required>
+          <small>Each set gets an even share of the players.</small>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" type="submit">Create random sets</button>
+        <button class="btn btn-secondary" id="shuffleAgain" type="button" hidden>Shuffle again</button>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </form>
+    <section class="results" id="results" aria-labelledby="resultsTitle" hidden>
+      <h2 id="resultsTitle">Your sets</h2>
+      <p class="results-summary" id="resultsSummary"></p>
+      <div class="sets-grid" id="setsGrid"></div>
+      <div class="copy-row"><button class="btn btn-secondary" id="copySets" type="button">Copy sets</button></div>
+    </section>
+  </div>
+</main>
+<footer><div class="wrap">© <span id="year"></span> Lima Football Club · <a href="index.html">Back to Lima FC</a></div></footer>
+<script>
+const $ = selector => document.querySelector(selector);
+const form = $("#setForm");
+const countField = $("#countField");
+const namesField = $("#namesField");
+const playerCount = $("#playerCount");
+const playerNames = $("#playerNames");
+const setCount = $("#setCount");
+const status = $("#status");
+const results = $("#results");
+const shuffleButton = $("#shuffleAgain");
+let lastDraw = null;
+
+$("#year").textContent = new Date().getFullYear();
+
+function invalidateDraw() {
+  lastDraw = null;
+  results.hidden = true;
+  shuffleButton.hidden = true;
+  status.textContent = "";
+  status.classList.remove("error");
+}
+
+document.querySelectorAll('input[name="source"]').forEach(input => {
+  input.addEventListener("change", () => {
+    const useNames = input.value === "names" && input.checked;
+    countField.hidden = useNames;
+    namesField.hidden = !useNames;
+    playerCount.disabled = useNames;
+    playerNames.disabled = !useNames;
+    invalidateDraw();
+  });
+});
+for (const input of [playerCount, playerNames, setCount]) input.addEventListener("input", invalidateDraw);
+
+function shuffle(items) {
+  const shuffled = [...items];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
+function readPlayers() {
+  const source = $('input[name="source"]:checked').value;
+  if (source === "count") {
+    const count = Number(playerCount.value);
+    if (!Number.isInteger(count) || count < 2 || count > 1000) {
+      throw new Error("Enter a whole number of players between 2 and 1,000.");
+    }
+    return Array.from({ length: count }, (_, i) => `Player ${i + 1}`);
+  }
+  const names = playerNames.value.split(/\r?\n/).map(name => name.trim()).filter(Boolean);
+  if (names.length < 2) throw new Error("Enter at least two player names, one per line.");
+  if (names.length > 1000) throw new Error("Enter no more than 1,000 player names.");
+  return names;
+}
+
+function draw(players, count) {
+  const sets = Array.from({ length: count }, () => []);
+  shuffle(players).forEach((player, index) => sets[index % count].push(player));
+  return sets;
+}
+
+function showError(message) {
+  status.textContent = message;
+  status.classList.add("error");
+  lastDraw = null;
+  shuffleButton.hidden = true;
+  results.hidden = true;
+}
+
+function createSets() {
+  status.classList.remove("error");
+  try {
+    const players = readPlayers();
+    const count = Number(setCount.value);
+    if (!Number.isInteger(count) || count < 2 || count > players.length) {
+      throw new Error(`Choose a whole number of sets from 2 to ${players.length}.`);
+    }
+    lastDraw = { players, count };
+    renderSets(draw(players, count));
+    status.textContent = `${players.length} players divided into ${count} sets.`;
+  } catch (error) {
+    showError(error.message);
+  }
+}
+
+function renderSets(sets) {
+  const grid = $("#setsGrid");
+  grid.replaceChildren();
+  sets.forEach((players, index) => {
+    const card = document.createElement("article");
+    card.className = "set-card";
+    const heading = document.createElement("h3");
+    heading.textContent = `Set ${index + 1}`;
+    const list = document.createElement("ul");
+    players.forEach(player => {
+      const item = document.createElement("li");
+      item.textContent = player;
+      list.append(item);
+    });
+    card.append(heading, list);
+    grid.append(card);
+  });
+  $("#resultsSummary").textContent = `${sets.reduce((total, group) => total + group.length, 0)} players · ${sets.map(group => group.length).join(" / ")} per set`;
+  results.hidden = false;
+  shuffleButton.hidden = false;
+}
+
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  createSets();
+});
+shuffleButton.addEventListener("click", () => {
+  if (!lastDraw) return;
+  renderSets(draw(lastDraw.players, lastDraw.count));
+  status.textContent = "The sets have been shuffled again.";
+  status.classList.remove("error");
+});
+$("#copySets").addEventListener("click", async () => {
+  const text = [...$("#setsGrid").children].map(card => {
+    const members = [...card.querySelectorAll("li")].map(item => `- ${item.textContent}`);
+    return `${card.querySelector("h3").textContent}\n${members.join("\n")}`;
+  }).join("\n\n");
+  try {
+    if (!navigator.clipboard) throw new Error("Clipboard access is unavailable in this browser.");
+    await navigator.clipboard.writeText(text);
+    status.textContent = "Sets copied to clipboard.";
+    status.classList.remove("error");
+  } catch (error) {
+    status.textContent = `Could not copy the sets. ${error.message}`;
+    status.classList.add("error");
+  }
+});
+
+const menuButton = $("#menuBtn");
+const links = $("#links");
+menuButton.addEventListener("click", () => {
+  const open = menuButton.getAttribute("aria-expanded") !== "true";
+  menuButton.setAttribute("aria-expanded", String(open));
+  menuButton.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  links.classList.toggle("open", open);
+  document.body.style.overflow = open ? "hidden" : "";
+});
+links.addEventListener("click", event => {
+  if (event.target.closest("a") && links.classList.contains("open")) menuButton.click();
+});
+</script>
+</body>
+</html>

@@ -8,6 +8,7 @@ Pages
   club.html        The club
   news.html        Club news
   tournament.html  End-of-year tournament: results, table, fixtures
+  sets.html        Random Selector for balanced player sets
   gallery.html     Gallery
   leadership.html  Club leadership
   join.html        Join Lima FC
